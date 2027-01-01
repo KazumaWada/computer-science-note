@@ -445,3 +445,99 @@ coordinate_t coordinate_update_and_return_x(coordinate_t coord, int new_x) {
   return coord;
 }
 ```
+
+# C008(12/31/2026)
+## runtimeの話
+2つ意味がある。文脈によって変わる。
+1. コンパイルなどが終わって、実行時の時。(mallocとかはコンパイル時ではなく、runtime時にコードがうまく走ったかどうかが分かる。ちゃんとしたアドレス渡していたかどうかなどetc..)
+2. プログラムを動かすために、裏で動いてくれるソフトウェアのこと。runtime環境とも言われている。
+ex, Cはガベージコレクションをしてくれるランタイムがないから、malloc したメモリは自分で free する必要がある。
+
+## 型の話
+- Cは他の言語と比べてこんなにたくさん存在している。
+https://en.cppreference.com/c/language/arithmetic_types
+
+- 型を設定することで、値のメモリサイズが決まる。1でも200000でも型を決めてしまえば、値が使用しているメモリは同じになる。(余ったらpaddingみたいなやつ(正確には違うが、イメージ的にはあってる)で埋まっている感じになっている。)
+もし値が型のサイズを超えていたら、それは何らかの異なる値として保存されることがある。
+
+- 上の話と少し関連してくるが、型を設定したらmallocは型のサイズを受け取ってメモリを確保している。
+
+## 型の話をコードで
+```c
+
+## 型に合わせて値が調節される。 
+// 小数点ありの型
+double weight = 192.9;
+// 小数点なしのintにぶち込むと、その型に合わせる、つまり小数点が消えることになる。
+int whole_weight = weight;
+// 192
+
+// 逆も然り
+int age = 42;
+double precise_age = age;
+// 42.000000
+
+```
+## 暗黙の型変換(implicit conversion): float x = 3.5; で、double が自動で float に変換される
+- これについては後で調べておく。
+
+## HexとBinary Literals
+decimal(普通の数字とか)は、数字をちゃんと書かなくても読んでくれる方法がある。
+
+```c
+#include <stdio.h>
+
+int main() {
+  int antenna_settings = 0b10100101;
+  int packet_marker = 0x3C;
+
+  printf("Packet settings: %d, marker: %d\n", antenna_settings, packet_marker);
+  return 0;
+}
+// Packet settings: 165, marker: 60
+```
+
+## Precision
+上のページでも学習していたが、%はこんな感じだった。
+
+// TOPIC:  変数をPrintfするとき //
+/*
+%d – digit (integer)
+%c – character
+%f – floating point number
+%s – string (char *)
+*/
+でも、%fの間に.とかを挟めば、値を調節できるようになっている。
+floatの場合は、%.2f これで、「小数点が二つある」ってことになっているらしい。
+```c
+double price = 4.5;
+printf("$%f\n", price);
+// $4.500000
+printf("$%.2f\n", price);
+// $4.50
+```
+
+# C009(1/1/2027)
+## array
+- 配列のサイズは途中から変えることはできない。
+
+```C
+int count_temperatures(void) {
+  // temperaturesって配列は全ての要素がdoubleとして存在するように設定している。
+  double temperatures[] = {21.5, 19.0, 23.2, 18.7, 20.1};
+  // (int): キャスト、型を変換している。
+  // sizeOf: byte数を返す。だから、要素が同じでも、型が異なっていたら違うbyte数を返してくる。
+  // sizeof(temperatures)はdoubleとは関係なく、この配列の大きさを出力しようとしている。
+  return (int)(sizeof(temperatures)); // TODO: ここを直す(8byte*5で40になっている。)
+}
+```
+
+- そもそもなぜ配列を定義したときのindexと、指定する配列の要素のindexはそれぞれ個数とindexで異なるのか。
+1. 型 配列で、定義をしている。->大きさを設定しているパターンのロジックが走る
+2. 呼び出す。->型は書かれていないので、この配列の0から数えてここまで取ってきてってなってる。
+、、実際まだここは深くまでは考えなくていいので、一旦潜るのはここまでにしておく。
+```C
+  double temperatures[5] = {21.5, 19.0, 23.2, 18.7, 20.1};
+  return return temperatures[5]
+  // out of bond(0-4まで存在するので)
+```
