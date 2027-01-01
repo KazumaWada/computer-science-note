@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C写経帳</title>
+<meta name="claude:search" content="C言語の文法を写経して覚える練習帳。薄い手本をなぞる、見ながら書く、思い出して書く、の3段階でコードを打ち込む。カーソルのある行の意味が日本語で表示され、間違いは朱色になる。黄色い地に白い罫線の紙。C syntax typing practice, code copying notebook, typing trainer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3cd3a,#1d1a0c);--ink:light-dark(#1a1712,#f3ead0);--paper:light-dark(#fff,#2b2716);--rule:light-dark(#ece6d6,#3b3620);--ghost:light-dark(#857e70,#978f78);--shu:light-dark(#c92a16,#ff8068);--shubg:light-dark(#fbdcd6,#5c2318);--soft:light-dark(#f9e38d,#373011);--btn:light-dark(#1a1712,#f3cd3a);--btnink:light-dark(#fff,#1d1a0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-variant-ligatures:no-contextual;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+#app{max-width:1440px;margin:auto;padding:20px max(16px,3vw) 56px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 32px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:16px}
+h1{font:400 38px/1.05 "Yuji Syuku","Hiragino Mincho ProN",serif;margin:0}
+h2{font-size:25px;line-height:1.25;margin:0}
+h3{font-size:14px;margin:16px 0 4px}
+p{margin:0}
+button,select,input,dialog textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1.5px solid var(--ink);border-radius:4px;background:none;cursor:pointer}
+button:hover{background:var(--soft)}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn);font-weight:700}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+[hidden]{display:none!important}
+nav h3:first-child{margin-top:0}
+nav button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:36px;padding:3px 10px;border:0;text-align:left;font-size:15px;line-height:1.35}
+nav button[aria-current=true]{background:var(--btn);color:var(--btnink);font-weight:700}
+.st{display:flex;gap:4px;flex:none}
+.st i{width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;opacity:.45}
+.st i.on{background:#d3321d;border-color:#d3321d;opacity:1}
+#pick{display:none;width:100%;min-height:44px;padding:6px 10px;background:var(--paper);border:1.5px solid var(--ink);border-radius:4px;font-size:16px}
+#modes{display:flex;flex-wrap:wrap;gap:0;margin:14px 0 0}
+#modes button{border-bottom:0;border-radius:6px 6px 0 0;margin-right:-1.5px;flex:0 1 auto}
+#modes button[aria-pressed=true]{background:var(--paper);font-weight:700}
+.sheet{background:var(--paper);border:1.5px solid var(--ink)}
+#note{padding:12px 18px;min-height:78px;border-bottom:1.5px solid var(--ink);background:var(--soft)}
+#note b{font:600 14px/1.5 "JetBrains Mono",Menlo,monospace;display:block;overflow-wrap:anywhere}
+#desk.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#desk.two>*+*{border-left:1.5px solid var(--ink)}
+#desk.two pre,#desk.two #ed{font-size:14px;padding-left:44px;padding-right:12px}
+#desk.two pre span.l::before{left:-40px}
+.cap{font-size:14px;font-weight:700;padding:8px 18px 0}
+.scroll{overflow-x:auto;padding:8px 0 14px}
+pre,#ed{margin:0;padding:0 18px 0 52px;font:400 16px/30px "JetBrains Mono",Menlo,Consolas,monospace;font-variant-ligatures:none;letter-spacing:0;tab-size:2;white-space:pre}
+pre{counter-reset:n;min-width:max-content;background:repeating-linear-gradient(transparent 0 29px,var(--rule) 29px 30px)}
+pre span.l{display:block;height:30px;position:relative;counter-increment:n}
+pre span.l::before{content:counter(n);position:absolute;left:-44px;width:28px;text-align:right;color:var(--ghost);font-size:13px}
+pre span.cur{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+.stack{display:grid;min-width:max-content;width:100%}
+.stack>*{grid-area:1/1}
+#ed{width:100%;height:100%;border:0;outline:0;resize:none;overflow:hidden;background:none;color:transparent;caret-color:var(--ink);display:block;border-radius:0}
+.scroll:focus-within{box-shadow:inset 4px 0 var(--shu)}
+.g{color:var(--ghost)}.b{color:var(--shu);background:var(--shubg)}
+.miss{background:var(--shubg)}
+#warn{padding:10px 18px;border-top:1.5px solid var(--ink);color:var(--shu);font-weight:700}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 18px;border-top:1.5px solid var(--ink)}
+#cnt{margin-left:auto;font-size:14px}
+#fin{position:relative;padding:18px;border-top:1.5px solid var(--ink)}
+#fin pre{background:none;padding:0;line-height:24px;font-size:15px}
+#fin .seal{position:absolute;right:20px;top:14px;width:64px;height:64px;border:3px solid var(--shu);border-radius:8px;color:var(--shu);font:400 34px/56px "Yuji Syuku",serif;text-align:center;transform:rotate(-6deg)}
+#fin .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#fin h3{margin:0 84px 4px 0;font-size:15px}
+.tip{font-size:14px;margin-top:12px}
+kbd{font:600 13px "JetBrains Mono",monospace;border:1px solid;border-radius:3px;padding:1px 5px}
+code{font-family:"JetBrains Mono",Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+dialog{width:min(680px,calc(100vw - 32px));background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:22px}
+dialog::backdrop{background:#0008}
+dialog label{display:block;font-weight:700;margin-top:12px}
+dialog input,dialog textarea{width:100%;font-size:16px;padding:9px;background:transparent;border:1.5px solid var(--ghost);border-radius:4px}
+dialog textarea{height:240px;font-family:"JetBrains Mono",monospace;white-space:pre}
+dialog .row{display:flex;gap:10px;margin-top:14px;justify-content:flex-end}
+@media(max-width:940px){#app{display:block}nav{display:none}#pick{display:block;margin-bottom:16px}}
+@media(max-width:1320px){#desk.two{display:block}#desk.two>*+*{border-left:0;border-top:1.5px solid var(--ink)}}
+@media(max-width:480px){#modes button{padding:6px 10px;font-size:15px}pre,#ed{padding-left:42px}pre span.l::before{left:-38px}#cnt{margin-left:0}}
+</style></head><body>
+<div id="app">
+<header><h1>C写経帳</h1><button id="add">自分のコードを追加</button></header>
+<nav id="nav" aria-label="文法の一覧"></nav>
+<main>
+<select id="pick" aria-label="文法を選ぶ"></select>
+<h2 id="ttl"></h2><p id="lead"></p>
+<div id="modes" role="group" aria-label="練習のしかた"></div>
+<div class="sheet">
+<div id="note" aria-live="polite"></div>
+<div id="desk">
+<section id="model"><div class="cap">手本</div><div class="scroll"><pre id="mp"></pre></div></section>
+<section><div class="cap" id="edcap">ここに書く</div><div class="scroll"><div class="stack"><pre id="view" aria-hidden="true"></pre><textarea id="ed" aria-label="写経する欄" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div></section>
+</div>
+<div id="warn" role="status" hidden></div>
+<div id="bar"><button id="check" class="main">答え合わせ</button><button id="hint">次の1行を見る</button><button id="reset">書き直す</button><button id="del">この教材を消す</button><span id="cnt"></span></div>
+<div id="fin" hidden></div>
+</div>
+<p class="tip"><kbd>Enter</kbd> 字下げつきで改行　<kbd>Tab</kbd> 空白2つ　<kbd>Esc</kbd> 入力欄から出る。書きかけと進み具合は、このブラウザの中だけに保存されます。</p>
+</main></div>
+<dialog id="dlg"><form id="frm"><h2>自分のコードを追加</h2>
+<label for="ft">名前</label><input id="ft" required maxlength="40" placeholder="座標を拡大する関数">
+<label for="fc">手本にするコード</label><textarea id="fc" required spellcheck="false"></textarea>
+<div class="row"><button type="button" id="cancel">やめる</button><button class="main">追加する</button></div></form></dialog>
+<script>
+{
+// 教材データ: [id, 名前, お題, コード(「@@」の右はその行の説明), 実行結果]
+const G=[
+['基本',[
+['hello','最初のプログラム','Hello, C! と改行を表示して終わる。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。#で始まる行には ; を付けない。
+@@ 空行。書いても書かなくても動きは同じ。
+int main(void) { @@ プログラムはmainから始まる。intは「整数を返す」、voidは「引数なし」。
+  printf("Hello, C!\n"); @@ \n は改行。文の終わりには必ず ; を付ける。
+  return 0; @@ 0は「問題なく終わった」という合図。
+} @@ mainの終わり。{ と必ず対になる。`,'Hello, C!'],
+['types','変数と型','max_calls に 100、io_mode に w、speed に 0.2、title に Sneklang を入れて、この順に表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int max_calls = 100; @@ 型 名前 = 値; の順。intは整数。
+  char io_mode = 'w'; @@ charは1文字。1文字は ' ' で囲む。
+  float speed = 0.2f; @@ floatは小数。末尾のfは「float型の値」という印。
+  char *title = "Sneklang"; @@ 文字列は " " で囲む。char * は先頭の文字の住所を持つ変数。
+@@ 空行。
+  printf("%d\n", max_calls); @@ %d は整数を表示する場所。
+  printf("%c\n", io_mode); @@ %c は1文字を表示する場所。
+  printf("%f\n", speed); @@ %f は小数。何も指定しないと小数点以下6桁まで出る。
+  printf("%s\n", title); @@ %s は文字列を表示する場所。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'100\nw\n0.200000\nSneklang'],
+['const','代入とconst','x に 5 を入れて 10 に変える。変えられない LIMIT は 100。最後に「x LIMIT」の形で表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int x = 5; @@ 変数を作って5を入れる。
+  x = 10; @@ 値は後から変えられる。型は最初に書いたので、もう書かない。変えられないのは型のほう。
+  const int LIMIT = 100; @@ constを付けると、値も変えられなくなる。
+@@ 空行。
+  printf("%d %d\n", x, LIMIT); @@ %d が2つなら、値も2つ。左から順に入る。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'10 100'],
+['math','計算とキャスト','a = 7、b = 2 の商、余り、小数の割り算を表示する。そのあと a を1増やし、さらに3を足して表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int a = 7; @@ 割られる数。
+  int b = 2; @@ 割る数。
+  printf("%d\n", a / b); @@ 整数どうしの割り算は、小数点以下が捨てられて3になる。
+  printf("%d\n", a % b); @@ % は割り算の余り。
+  printf("%f\n", (double)a / b); @@ (double) で小数に変えてから割ると3.5になる。
+  a++; @@ 1増やす。a = a + 1; と同じ。
+  a += 3; @@ 3足す。a = a + 3; と同じ。
+  printf("%d\n", a); @@ 7 + 1 + 3 で11。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'3\n1\n3.500000\n11'],
+['sizeof','sizeof','char、int、double、char * のサイズを、この順に表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  printf("%zu\n", sizeof(char)); @@ sizeofは型の大きさをバイト数で返す。結果は %zu で表示する。
+  printf("%zu\n", sizeof(int)); @@ intは、いまのパソコンではふつう4バイト。
+  printf("%zu\n", sizeof(double)); @@ doubleはふつう8バイト。
+  printf("%zu\n", sizeof(char *)); @@ 住所の大きさ。64bitのパソコンでは8、boot.devの環境では4になる。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'1\n4\n8\n8'],
+]],
+['関数と条件',[
+['func','関数を作る','int を2つ(x, y)受け取って足し算を返す add を作り、変数 sum に add(3, 4) を入れて表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int add(int x, int y) { @@ 返す型 名前(引数の型 引数名, ...) の順。引数にも1つずつ型を書く。
+  return x + y; @@ 呼び出した側に値を返す。
+} @@ 関数の終わり。ここに ; はいらない。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int sum = add(3, 4); @@ 呼ぶときは型を書かない。戻り値をsumで受け取る。
+  printf("%d\n", sum); @@ 結果の7を表示。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'7'],
+['proto','voidとプロトタイプ宣言','int の n を受け取る、何も返さない show を先に宣言する。main で show(42) を呼び、中身は main の下に書く。表示は「n = 42」。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+void show(int n); @@ プロトタイプ宣言。「この形の関数があとで出てくる」と先に知らせる。末尾は ;
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  show(42); @@ 中身はまだ出てきていないが、宣言があるので呼べる。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。
+@@ 空行。
+void show(int n) { @@ こちらが中身。voidは「何も返さない」。
+  printf("n = %d\n", n); @@ 文字と %d は混ぜて書ける。
+} @@ voidなのでreturnはなくてもいい。`,'n = 42'],
+['if','if / else if / else','int の temp を受け取り、70未満なら too cold、90より上なら too hot、ほかは just right を返す status を作る。status(80) を表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+char *status(int temp) { @@ 文字列を返す関数なので、返す型は char *。
+  if (temp < 70) { @@ 条件は ( ) の中、やることは { } の中。
+    return "too cold"; @@ returnした時点で関数は終わる。
+  } else if (temp > 90) { @@ 1つ目が違ったときだけ調べる。
+    return "too hot"; @@ 90より大きいとき。
+  } else { @@ どれにも当てはまらないとき。条件は書かない。
+    return "just right"; @@ 70以上90以下がここに来る。
+  } @@ if全体の終わり。
+} @@ 関数の終わり。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  printf("%s\n", status(80)); @@ 関数の戻り値は、そのままprintfに渡せる。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'just right'],
+['logic','論理演算子とbool','premium、または「rep が100以上で has_2fa」なら true を返す can_access を作る。can_access(false, 120, true) を表示する。',String.raw`
+#include <stdbool.h> @@ bool、true、falseを使うための準備。
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+bool can_access(bool premium, int rep, bool has_2fa) { @@ boolはtrueかfalseを持つ型。
+  return premium || (rep >= 100 && has_2fa); @@ || は「または」、&& は「かつ」。&& が先に計算されるが、( ) で囲むと読みやすい。
+} @@ 関数の終わり。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  printf("%d\n", can_access(false, 120, true)); @@ boolを %d で出すと、trueは1、falseは0。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'1'],
+['ternary','三項演算子','a = 3、b = 8 の大きいほうを max に入れて表示する。if は使わない。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int a = 3; @@ 1つ目の値。
+  int b = 8; @@ 2つ目の値。
+  int max = a > b ? a : b; @@ 条件 ? 正しいときの値 : 違うときの値。
+  printf("%d\n", max); @@ 大きいほうの8を表示。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'8'],
+]],
+['ループ',[
+['for','for','start から end までを1行ずつ表示する print_numbers を作り、print_numbers(1, 3) を呼ぶ。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+void print_numbers(int start, int end) { @@ 表示するだけで何も返さないのでvoid。
+  for (int i = start; i <= end; i++) { @@ (最初に1回; 続ける条件; 1周ごとにやること)。区切りは , ではなく ;
+    printf("%d\n", i); @@ iが条件を満たす間、くり返される。
+  } @@ forの終わり。
+} @@ 関数の終わり。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  print_numbers(1, 3); @@ 1から3まで表示。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'1\n2\n3'],
+['while','while','i を3から始めて、0より大きい間、表示しては1減らす。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int i = 3; @@ whileでは、カウンタを先に自分で用意する。
+  while (i > 0) { @@ 条件が正しい間くり返す。
+    printf("%d\n", i); @@ 今のiを表示。
+    i--; @@ 1減らす。これを忘れると永遠に終わらない。
+  } @@ whileの終わり。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'3\n2\n1'],
+['dowhile','do while','i を10から始めて、表示して1増やす。i が3より小さい間くり返す。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int i = 10; @@ 最初から条件に合わない値にしてある。
+  do { @@ 先に中身を実行する。
+    printf("%d\n", i); @@ 条件に合わなくても、必ず1回は実行される。
+    i++; @@ 1増やす。
+  } while (i < 3); @@ 条件は最後に調べる。ここだけは末尾に ; が必要。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'10'],
+['break','breakとcontinue','i を1から10まで回し、偶数は飛ばし、7より大きくなったらやめる。残った i を表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  for (int i = 1; i <= 10; i++) { @@ 1から10まで。
+    if (i % 2 == 0) { @@ 2で割った余りが0なら偶数。比べるのは ==、入れるのは =
+      continue; @@ この周の残りを飛ばして、次の周へ進む。
+    } @@ 1つ目のifの終わり。
+    if (i > 7) { @@ 7を超えたら。
+      break; @@ ループそのものを抜ける。
+    } @@ 2つ目のifの終わり。
+    printf("%d\n", i); @@ 飛ばされなかった数だけがここに来る。
+  } @@ forの終わり。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'1\n3\n5\n7'],
+]],
+['構造体',[
+['struct','structを作って使う','int の age と char * の name を持つ struct Human を作る。変数 h に 20 と Ken を入れて「Ken 20」と表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+struct Human { @@ データをまとめた、新しい型を作る。
+  int age; @@ 中に入れるデータ(メンバ)。1つずつ ; で終わる。
+  char *name; @@ 型はばらばらでいい。
+}; @@ structの定義は、最後に ; が必要。忘れやすい。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  struct Human h; @@ 型の名前は struct Human の2語。
+  h.age = 20; @@ . でメンバに入る。
+  h.name = "Ken"; @@ 同じように名前を入れる。
+  printf("%s %d\n", h.name, h.age); @@ 読むときも . を使う。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'Ken 20'],
+['typedef','typedefと初期化','int の x、y を持つ coord_t を typedef で作る。変数 c を x = 1、y = 2 で初期化して「1 2」と表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+typedef struct { @@ typedefは型に別名を付ける。
+  int x; @@ メンバx。
+  int y; @@ メンバy。
+} coord_t; @@ ここに書いた名前が型の名前になる。もう struct と書かなくていい。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  coord_t c = {.x = 1, .y = 2}; @@ .メンバ名 = 値 で初期化。区切りは , で、最後に ;
+  printf("%d %d\n", c.x, c.y); @@ 中身を表示。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'1 2'],
+['structfn','structを返す関数','x、y を持つ coord_t を作る。coord_t の c と int の factor を受け取り、x と y を掛け算して返す scale を書く。{2, 3} の a を10倍して b に入れ、「2 20」のように a.x と b.x を表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+typedef struct { @@ 型を作る。
+  int x; @@ メンバx。
+  int y; @@ メンバy。
+} coord_t; @@ 型の名前。
+@@ 空行。
+coord_t scale(coord_t c, int factor) { @@ 作った型は、引数にも戻り値にも使える。
+  c.x *= factor; @@ cは渡された値のコピー。ここで変えても、元の変数は変わらない。
+  c.y *= factor; @@ c.y = c.y * factor; と同じ。
+  return c; @@ だから、変えたものを返す必要がある。
+} @@ 関数の終わり。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  coord_t a = {2, 3}; @@ メンバ名を省くと、定義した順に入る。
+  coord_t b = scale(a, 10); @@ 返ってきたものをbで受け取る。
+  printf("%d %d\n", a.x, b.x); @@ aは元のまま、bだけ10倍になっている。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'2 20'],
+]],
+['ポインタ',[
+['ptr','& と *','age = 37 の住所を p に入れる。p を使って中身を表示し、p を使って 38 に変えてから age を表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int age = 37; @@ ふつうの変数。
+  int *p = &age; @@ & は「住所を取る」。宣言のときの * は「住所を入れる変数」という印。
+  printf("%d\n", *p); @@ 宣言以外の * は「その住所の中身」。同じ記号でも役目が違う。
+  *p = 38; @@ 住所の先を書き換える。
+  printf("%d\n", age); @@ ageを直接さわっていないのに、38に変わっている。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'37\n38'],
+['ptrarg','ポインタを引数にする','int のポインタ n を受け取って中身を1増やす add_one を作る。x = 5 を渡して、呼んだあとの x を表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+void add_one(int *n) { @@ 値ではなく住所を受け取る。
+  *n += 1; @@ 住所の先を変えるので、呼び出した側の変数が変わる。
+} @@ 何も返さなくても、変更は伝わる。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int x = 5; @@ 変えてもらう変数。
+  add_one(&x); @@ & を付けて住所を渡す。
+  printf("%d\n", x); @@ 6になっている。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'6'],
+['arrow','structのポインタと ->','x、y を持つ coord_t を作る。coord_t のポインタ c と int の new_x を受け取って x を変える update_x を書く。{1, 2} の c を 9 に変えて c.x を表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+typedef struct { @@ 型を作る。
+  int x; @@ メンバx。
+  int y; @@ メンバy。
+} coord_t; @@ 型の名前。
+@@ 空行。
+void update_x(coord_t *c, int new_x) { @@ 住所で受け取れば、returnしなくても元の変数を変えられる。
+  c->x = new_x; @@ ポインタからメンバに入るときは -> を使う。(*c).x と同じ意味。
+} @@ 関数の終わり。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  coord_t c = {1, 2}; @@ こちらのcは、ポインタではなく本体。
+  update_x(&c, 9); @@ 住所を渡す。
+  printf("%d\n", c.x); @@ 本体なので . を使う。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'9'],
+['swap','2つの値を入れ替える','int のポインタ a、b を受け取り、tmp を使って中身を入れ替える swap を作る。x = 1、y = 2 を入れ替えて「2 1」と表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+void swap(int *a, int *b) { @@ * は変数ごとに付ける。
+  int tmp = *a; @@ aの中身を別の場所に避けておく。
+  *a = *b; @@ aの場所に、bの中身を入れる。
+  *b = tmp; @@ 避けておいた値をbの場所に入れる。
+} @@ 関数の終わり。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int x = 1; @@ 1つ目。
+  int y = 2; @@ 2つ目。
+  swap(&x, &y); @@ 両方の住所を渡す。
+  printf("%d %d\n", x, y); @@ 入れ替わっている。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'2 1'],
+]],
+['この先で習うもの',[
+['array','配列','10、20、30 の入った nums を作り、2番目を 25 に変え、for で全部表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int nums[3] = {10, 20, 30}; @@ 型 名前[個数] = {値, ...}; の順。
+  nums[1] = 25; @@ 番号は0から始まるので、[1] は2番目。
+  for (int i = 0; i < 3; i++) { @@ 0から2まで。<= にすると、配列の外を読んでしまう。
+    printf("%d\n", nums[i]); @@ i番目を表示。
+  } @@ forの終わり。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'10\n25\n30'],
+['ptrarr','配列を関数に渡す','int のポインタ nums と個数 len を受け取って合計を返す sum を作る(合計の変数は total)。4、5、6 の a を渡して結果を表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int sum(int *nums, int len) { @@ 配列を渡すと、届くのは先頭の住所だけ。だから長さも一緒に渡す。
+  int total = 0; @@ 合計は0で始めておく。何も入れないと、中身は不定になる。
+  for (int i = 0; i < len; i++) { @@ 0からlenの1つ手前まで。
+    total += nums[i]; @@ ポインタにも [ ] が使える。*(nums + i) と同じ。
+  } @@ forの終わり。
+  return total; @@ 合計を返す。
+} @@ 関数の終わり。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int a[] = {4, 5, 6}; @@ 初期値があれば、個数は省ける。
+  printf("%d\n", sum(a, 3)); @@ 配列名は、渡すと先頭の住所になる。& はいらない。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'15'],
+['string','文字列をたどる','文字列 s に snek を入れる。整数 len を0から始め、終わりの印まで数えて表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  char s[] = "snek"; @@ 文字の配列。最後に終わりの印 \0 が自動で付くので、大きさは5。
+  int len = 0; @@ 数えるための変数。
+  while (s[len] != '\0') { @@ != は「等しくない」。\0 が文字列の終わりの印。
+    len++; @@ 1文字進む。
+  } @@ whileの終わり。
+  printf("%d\n", len); @@ \0 は数えないので4。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'4'],
+['enum','enumとswitch','RED、GREEN、BLUE を持つ color_t を作る。変数 c に GREEN を入れ、switch で RED なら red、GREEN なら green、ほかは other と表示する。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+@@ 空行。
+typedef enum { RED, GREEN, BLUE } color_t; @@ 名前の付いた整数を作る。左から0、1、2になる。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  color_t c = GREEN; @@ 数字の1ではなく、名前で書ける。
+  switch (c) { @@ cの値によって、進む先を選ぶ。
+    case RED: @@ caseの後ろは ; ではなく :
+      printf("red\n"); @@ REDのとき。
+      break; @@ breakがないと、次のcaseにそのまま流れ込む。
+    case GREEN: @@ GREENのとき。
+      printf("green\n"); @@ ここが実行される。
+      break; @@ switchを抜ける。
+    default: @@ どれにも当てはまらないとき。
+      printf("other\n"); @@ BLUEはここに来る。
+  } @@ switchの終わり。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'green'],
+['malloc','mallocとfree','int 3つ分のメモリを malloc で借りて nums に入れる。借りられなければ 1 を返す。i * 10 を順に入れ、nums[2] を表示して、メモリを返す。',String.raw`
+#include <stdio.h> @@ printfを使うための準備。
+#include <stdlib.h> @@ mallocとfreeを使うための準備。
+@@ 空行。
+int main(void) { @@ ここから始まる。
+  int *nums = malloc(3 * sizeof(int)); @@ 必要なバイト数を渡すと、借りた場所の住所が返る。
+  if (nums == NULL) { @@ 借りられなかったときはNULLが返る。使う前に必ず調べる。
+    return 1; @@ 0以外は「問題が起きた」という合図。
+  } @@ ifの終わり。
+  for (int i = 0; i < 3; i++) { @@ 3つ分くり返す。
+    nums[i] = i * 10; @@ 配列と同じように使える。
+  } @@ forの終わり。
+  printf("%d\n", nums[2]); @@ 3番目は20。
+  free(nums); @@ 借りたら必ず返す。返したあとは使わない。
+  return 0; @@ 正常終了。
+} @@ mainの終わり。`,'20'],
+]]];
+const M=[['trace','なぞる'],['copy','見て書く'],['recall','思い出して書く']];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const KEY='c-shakyo-v1';
+let S={id:'hello',mode:'trace',draft:{},done:{},fin:{},own:[]};
+const parse=([id,name,lead,src,out])=>{const r=src.slice(1).split('\n').map(l=>{const[a,b]=l.split('@@');return[a.trimEnd(),(b||'').trim()]});return{id,name,lead,out,code:r.map(x=>x[0]),notes:r.map(x=>x[1])}};
+const base=G.map(([g,ls])=>[g,ls.map(parse)]);
+const groups=()=>S.own.length?[...base,['自分のコード',S.own.map(o=>({id:o.id,name:o.name,lead:'自分で追加した教材。',own:1,code:o.code.split('\n'),notes:[]}))]]:base;
+const all=()=>groups().flatMap(g=>g[1]);
+const tok=s=>(s.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\w+|[^\s\w]/g)||[]).join(' ');
+const ed=$('ed');let L,checked=false,wantDel=false,msg='';
+const k=()=>S.id+'/'+S.mode;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const line=(h,c='')=>`<span class="l ${c}">${h}</span>`;
+const curLine=()=>ed.value.slice(0,ed.selectionStart).split('\n').length-1;
+
+function nav(){
+  const st=l=>`<span class="st" aria-label="${M.filter(m=>S.done[l.id+'/'+m[0]]).length}/3 完了">${M.map(m=>`<i class="${S.done[l.id+'/'+m[0]]?'on':''}" title="${m[1]}"></i>`).join('')}</span>`;
+  $('nav').innerHTML=groups().map(([g,ls])=>`<h3>${g}</h3>`+ls.map(l=>`<button data-id="${esc(l.id)}" aria-current="${l.id===S.id}"><span>${esc(l.name)}</span>${st(l)}</button>`).join('')).join('');
+  $('pick').innerHTML=groups().map(([g,ls])=>`<optgroup label="${g}">${ls.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}(${M.filter(m=>S.done[l.id+'/'+m[0]]).length}/3)</option>`).join('')}</optgroup>`).join('');
+  $('pick').value=S.id;
+  $('modes').innerHTML=M.map(m=>`<button data-m="${m[0]}" aria-pressed="${m[0]===S.mode}">${m[1]}</button>`).join('');
+}
+// 手本と書いたものを行単位で突き合わせる(空行と空白の違いは無視)
+function match(){
+  const a=ed.value.split('\n').map(tok),b=L.code.map(tok),n=a.length,m=b.length;
+  const d=Array.from({length:n+1},()=>Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=a[i]&&a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const A=new Set,B=new Set;let i=0,j=0;
+  while(i<n&&j<m){if(a[i]&&a[i]===b[j]){A.add(i++);B.add(j++)}else if(d[i+1][j]>=d[i][j+1])i++;else j++}
+  return{A,B,a,b};
+}
+function draw(){
+  const t=ed.value.split('\n'),c=L.code,rec=S.mode==='recall',cur=curLine(),done=tok(ed.value)===tok(c.join('\n')),r=rec&&checked?match():null;
+  const n=S.mode==='trace'?Math.max(t.length,c.length):Math.max(t.length,rec?8:c.length);
+  let h='';
+  for(let i=0;i<n;i++){
+    const w=t[i]??'',m=c[i]??'';let x='';
+    if(rec)x=r&&r.a[i]&&!r.A.has(i)?`<span class="b">${esc(w)}</span>`:esc(w);
+    else{
+      const same=tok(w)===tok(m)&&w.trim();
+      for(let j=0;j<w.length;j++)x+=done||same||w[j]===m[j]?esc(w[j]):`<span class="b">${esc(w[j])}</span>`;
+      if(S.mode==='trace'&&!same&&!done)x+=`<span class="g">${esc(m.slice(w.length))}</span>`;
+    }
+    h+=line(x,i===cur?'cur':'');
+  }
+  $('view').innerHTML=h;
+  const show=S.mode==='copy'||(rec&&checked);
+  $('model').hidden=!show;$('desk').className=show?'two':'';
+  if(show)$('mp').innerHTML=c.map((l,i)=>line(esc(l),r&&r.b[i]&&!r.B.has(i)?'miss':!rec&&i===cur?'cur':'')).join('');
+  if(rec){$('note').innerHTML=`<b>お題</b>${esc(L.own?'「'+L.name+'」を思い出して書く。':L.lead)}`}
+  else{const i=Math.min(cur,c.length-1);$('note').innerHTML=`<b>${esc(c[i].trim()||'(空行)')}</b>${esc(L.notes[i]||(L.own?'':'')) }`}
+  const wide=/[\uff01-\uff5e\u3000]/;
+  let w=msg;
+  if(wide.test(ed.value)&&!wide.test(c.join('')))w='全角の文字が混ざっています。日本語入力をオフにしてください。';
+  else if(r&&!done&&!w)w=`あと${r.b.filter((x,i)=>x&&!r.B.has(i)).length}行、手本と違うところがあります。`;
+  $('warn').textContent=w;$('warn').hidden=!w;
+  $('check').hidden=$('hint').hidden=!rec||done;$('del').hidden=!L.own;$('del').textContent=wantDel?'本当に消す':'この教材を消す';
+  if(done&&!S.fin[k()]){S.fin[k()]=1;S.done[k()]=(S.done[k()]||0)+1;nav();save()}
+  $('cnt').textContent=S.done[k()]?`${M.find(m=>m[0]===S.mode)[1]}: ${S.done[k()]}回書いた`:'';
+  finish(done);
+}
+function finish(done){
+  const f=$('fin');if(f.hidden!==done)return;
+  f.hidden=!done;if(!done)return;
+  const mi=M.findIndex(m=>m[0]===S.mode),ls=all(),nx=ls[ls.findIndex(l=>l.id===S.id)+1];
+  const next=mi<2?`次は「${M[mi+1][1]}」`:nx?`次の文法「${esc(nx.name)}」へ`:'';
+  f.innerHTML=`<div class="seal" aria-label="完了">済</div><h3>${L.out?'実行結果':'書けました'}</h3>${L.out?`<pre>${esc(L.out)}</pre>`:''}
+  <p class="tip">自分のMacで動かすなら、コードをコピーしてからターミナルで<br><code>pbpaste | clang -x c - -o a.out && ./a.out</code></p>
+  <div class="row">${next?`<button class="main" id="next">${next}</button>`:''}<button id="cp">コードをコピー</button></div>`;
+  if(next)$('next').onclick=()=>mi<2?go(S.id,M[mi+1][0]):go(nx.id,'trace');
+  $('cp').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(ed.value+'\n');b.textContent='コピーしました'}catch{ed.focus();ed.select();b.textContent='選択しました。⌘Cでコピー'}};
+}
+function go(id,mode,focus=true){
+  L=all().find(l=>l.id===id)||all()[0];S.id=L.id;S.mode=mode;checked=false;wantDel=false;msg='';
+  ed.value=S.draft[k()]||'';$('fin').hidden=true;
+  $('ttl').textContent=L.name;$('lead').textContent=mode==='recall'?'':L.lead;
+  nav();draw();save();if(focus){ed.focus({preventScroll:true});ed.setSelectionRange(ed.value.length,ed.value.length);draw();$('ttl').scrollIntoView({block:'nearest'})}
+}
+const put=s=>{if(!document.execCommand('insertText',false,s)){ed.setRangeText(s,ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}};
+ed.addEventListener('input',()=>{S.draft[k()]=ed.value;checked=false;msg='';draw();save()});
+ed.addEventListener('paste',e=>{e.preventDefault();msg='写経なので、貼り付けはできません。';draw()});
+ed.addEventListener('drop',e=>e.preventDefault());
+ed.addEventListener('keydown',e=>{
+  if(e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
+  const p=ed.selectionStart,ln=ed.value.slice(0,p).split('\n').pop();
+  if(e.key==='Escape')ed.blur();
+  else if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();put('  ')}
+  else if(e.key==='Enter'){
+    e.preventDefault();
+    const own=ln.match(/^ */)[0]+(/\{\s*$/.test(ln)?'  ':'');
+    put('\n'+(S.mode==='recall'?own:(L.code[curLine()+1]??'').match(/^\s*/)[0]));
+  }else if(e.key==='}'&&S.mode==='recall'&&/^ {2,}$/.test(ln)&&p===ed.selectionEnd){e.preventDefault();ed.setSelectionRange(p-2,p);put('}')}
+});
+document.addEventListener('selectionchange',()=>{if(document.activeElement===ed)draw()});
+for(const x of['keyup','click'])ed.addEventListener(x,()=>draw());
+$('nav').onclick=e=>{const b=e.target.closest('[data-id]');if(b)go(b.dataset.id,S.mode)};
+$('pick').onchange=e=>go(e.target.value,S.mode);
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b)go(S.id,b.dataset.m)};
+$('check').onclick=()=>{checked=true;msg='';draw()};
+$('hint').onclick=()=>{const{b,B}=match(),i=b.findIndex((x,i)=>x&&!B.has(i));msg='ヒント: '+(L.code[i]??'').trim();draw();ed.focus()};
+$('reset').onclick=()=>{delete S.draft[k()];delete S.fin[k()];go(S.id,S.mode)};
+$('del').onclick=()=>{if(!wantDel){wantDel=true;return draw()}S.own=S.own.filter(o=>o.id!==S.id);go('hello','trace')};
+$('add').onclick=()=>$('dlg').showModal();$('cancel').onclick=()=>$('dlg').close();
+$('frm').onsubmit=e=>{e.preventDefault();const code=$('fc').value.replace(/\r/g,'').replace(/\t/g,'  ').split('\n').map(l=>l.trimEnd()).join('\n').replace(/^\n+|\n+$/g,'');if(!code.trim())return;const id='own-'+Date.now();S.own.push({id,name:$('ft').value.trim()||'無題',code});e.target.reset();$('dlg').close();go(id,'trace')};
+const start=d=>{
+  if(d?.S)S={...S,...d.S};else try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+  if(d?.f){[$('ft').value,$('fc').value]=d.f}
+  go(S.id,S.mode,false);if(d?.open)$('dlg').showModal();
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,f:[$('ft').value,$('fc').value],open:$('dlg').open}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
